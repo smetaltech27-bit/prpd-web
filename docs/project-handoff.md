@@ -1,6 +1,6 @@
 # PRPD Project Handoff
 
-เอกสารนี้สรุปสถานะของระบบ PRPD เพื่อใช้พัฒนาต่อ ตรวจสอบปัญหา หรือส่งต่องานให้ Developer/AI ตัวอื่น โดยอ้างอิง Codebase และ Git history ณ วันที่ **24 พฤศจิกายน 2026** ผ่าน Feature Commit `70330a0` (`feat: filter PR history by date range`)
+เอกสารนี้สรุปสถานะของระบบ PRPD เพื่อใช้พัฒนาต่อ ตรวจสอบปัญหา หรือส่งต่องานให้ Developer/AI ตัวอื่น โดยอ้างอิง Codebase ณ วันที่ **9 ธันวาคม 2026**
 
 > เมื่อระบบมีการเปลี่ยนแปลงเชิง Feature, Database, Security, Deployment หรือ Business rule ให้แก้หัวข้อ “การแก้ไขล่าสุด” และส่วนที่เกี่ยวข้องในเอกสารนี้พร้อมกับ Code ทุกครั้ง
 
@@ -67,7 +67,7 @@ flowchart LR
 | `#/print/drawing` | ค้นหา Preview และพิมพ์ Drawing |
 | `#/print/inprocess` | ค้นหา Preview และพิมพ์ Inprocess Check Sheet |
 | `#/print/qc` | ค้นหา Preview และพิมพ์ QC Check Sheet |
-| `#/pr-history` | ค้นหา Export และลบประวัติ PR ตามสิทธิ์ |
+| `#/pr-history` | ค้นหา Export พิมพ์ซ้ำ และลบประวัติ PR ตามสิทธิ์ |
 | `#/settings` | จัดการ Master Data และ Document Files |
 
 Route และการโหลด Master catalog เริ่มที่ `src/app/App.tsx` ส่วนเมนูหลักอยู่ที่ `src/components/AppShell.tsx`
@@ -100,9 +100,10 @@ Route และการโหลด Master catalog เริ่มที่ `sr
 - Preview ยังไม่ถือว่าเป็นประวัติที่ส่งแล้ว
 - เมื่อกดพิมพ์ ระบบจองเลข PR ชั่วคราว และเก็บ Draft
 - ผู้ใช้ต้องยืนยันว่าพิมพ์แล้วจึงเปลี่ยนเป็น `submitted` และแสดงใน PR History
+- หน้า PR History เลือกตามเลข PR แล้วเปิดตัวอย่างเพื่อพิมพ์ซ้ำได้ โดยดึง Header และ Lines ที่บันทึกไว้ครบทั้งฉบับ แม้ตัวกรองจะแสดงเพียงบางบรรทัด; ใช้เลข PR เดิม ไม่สร้างหรือแก้ข้อมูล และแยกหน้าเอกสารเมื่อเลือกหลายเลข
 - หากกลับไปแก้ไข ระบบใช้เลขที่จองเดิมเมื่อเหมาะสมและอัปเดต Draft
 - ลำดับเลขใน `private.pr_sequences` ต้องเดินหน้าเสมอ แม้ลบประวัติแล้วก็ห้ามนำเลขเก่ากลับมาใช้
-- เอกสาร PR พิมพ์ A4 Landscape สูงสุด 12 รายการต่อหน้า และลายเซ็นอยู่หน้าสุดท้าย
+- เอกสาร PR พิมพ์ A4 Landscape สูงสุด 16 รายการต่อหน้า และลายเซ็นอยู่หน้าสุดท้าย
 - ตารางในเอกสาร Preview/Print ใช้หัวคอลัมน์ Dimension โดย Raw Material แสดงเฉพาะค่า `dimension` จาก Master Data และไม่ต่อค่า `spec` เข้ามา ส่วน Equipment ยังคงรายละเอียด `spec / dimension` ตาม Flow เดิม
 
 ### 5.4 Work Order และเอกสารการผลิต
@@ -178,7 +179,7 @@ Migration ที่เกี่ยวข้อง:
 | `src/features/pr/` | Types, calculation, pagination, print document และ tests |
 | `src/components/DocumentSearch.tsx` | ค้นหา Preview และพิมพ์ Production documents |
 | `src/pages/WorkOrderPage.tsx` | Work Order Preview/Print |
-| `src/pages/HistoryPage.tsx` | PR History, Excel export และ protected delete |
+| `src/pages/HistoryPage.tsx` | PR History, Excel export, Reprint และ protected delete |
 | `src/pages/SettingsPage.tsx` | Master Data, Production Item และ Document management |
 | `src/features/settings/masterExport.ts` | สร้างและดาวน์โหลด Excel จากรายการ Master ที่แสดงใน Settings |
 | `src/services/prpdRepository.ts` | Supabase queries/RPC และ mapping |
@@ -282,6 +283,7 @@ npm run check
 
 | Commit | การเปลี่ยนแปลง |
 | --- | --- |
+| 9 ธันวาคม 2026 | เพิ่ม Reprint จาก PR History สำหรับ Raw Material และ Equipment: เลือกหนึ่งหรือหลายเลข PR, ดึงข้อมูลเอกสารที่บันทึกไว้ครบโดยไม่ใช้เฉพาะแถวผลค้นหา, ดูตัวอย่างก่อนพิมพ์ และพิมพ์ด้วยเลขเดิม; ไม่เปลี่ยน Schema/Auth/Dependency; ก่อน Deploy ตรวจ TypeScript, Frontend 68 tests และ Vite production build ผ่าน โดยใช้โฟลเดอร์ชั่วคราวสำหรับ Build เพราะไฟล์ `dist` เดิมถูกล็อกในเครื่อง |
 | `70330a0` — 24 พฤศจิกายน 2026 | หน้า PR History กรองวันที่เอกสารแบบรวมวันต้นและวันท้ายด้วย “จากวันที่–ถึงวันที่” โดยปล่อยขอบด้านใดด้านหนึ่งว่างได้; แสดงข้อผิดพลาดเมื่อวันเริ่มหลังวันสิ้นสุด; ใช้ RPC ใหม่ `search_pr_history_range` แบบ `security invoker` และคง RPC เดิมไว้; เพิ่ม migration `202611240001_search_pr_history_range.sql` และ UI tests; Supabase Production Apply SQL ผ่าน SQL Editor แล้ว, ตรวจ `anon` เรียกไม่ได้/`authenticated` เรียกได้ และผลวันเดียว 52 รายการเท่า RPC เดิม; GitHub Pages Actions run `45346283247` ผ่าน Build/Deploy; พี่ต้นยืนยันว่า Production ใช้งานได้ รายละเอียดและข้อจำกัดอยู่ใน [`HANDOVER_PR_HISTORY_DATE_RANGE_20261124.md`](HANDOVER_PR_HISTORY_DATE_RANGE_20261124.md) |
 | `c99ace4` — 15 ตุลาคม 2026 | เพิ่มปุ่ม Export Excel ใน Settings ทั้ง Raw Material และ Factory Supply / Equipment โดยส่งออกแถวที่กำลังแสดงและเรียงคอลัมน์เหมือนตาราง (ไม่รวม Checkbox/จัดการ), ใช้หัว `ITEM FG` หรือ `CODE RM` ตามแท็บ, เก็บ `PRICE`/`USAGE` เป็นตัวเลข, แสดงช่องว่าง/สถานะเหมือนหน้าเว็บ และใช้วันที่กรุงเทพฯ ในชื่อไฟล์; ไม่เพิ่ม Package หรือแก้ Schema/API/Auth; `npm run check` ผ่าน 63 frontend tests + 6 worker tests, Build และ 12 migration static checks; Browser ดาวน์โหลดและ Parse ไฟล์จริงผ่านทั้ง Raw Material 4 รายการกับ Equipment 103 รายการ; Deploy GitHub Pages สำเร็จใน Actions run `38653714377` และ Production HTML/asset `index-CTUllWAi.js` ตอบ HTTP 200 พร้อมพบปุ่ม Export, MIME, หัวตาราง และส่วนประกอบชื่อไฟล์ครบ |
 | `d6abefc` — 14 ตุลาคม 2026 | เพิ่มแสดง Master ทั้งหมดและ Checkbox สำหรับลบหลายรายการใน Settings ทั้ง Raw Material และ Equipment; อ่านข้อมูลครบทุกหน้าพร้อมป้องกันผลโหลดจากแท็บเก่า, ใช้สิทธิ์/RPC เดิม, สรุปผลลบบางส่วน; แก้การ์ดตารางล้นบนมือถือ และจำกัด Modal ลบหลายรายการให้อยู่ในจอแนวนอน; `npm run check` ผ่าน 60 frontend tests + 6 worker tests, Build และ 12 migration static checks; Browser ตรวจด้วยข้อมูลจำลองบน Desktop และ 390×844/844×390 รวมรายการยืนยันสั้นและยาว 103 รายการ; ผู้ใช้ตรวจ Localhost กับข้อมูลจริงผ่านแล้ว; Deploy GitHub Pages สำเร็จใน Actions run `38529713753` และ Production HTML/asset ตอบ HTTP 200 พร้อมพบปุ่มแสดงทั้งหมด, ลบหลายรายการ, ข้อความสรุป และ Logic pagination; ยังไม่ได้ทดสอบ iPhone Safari/Chrome จริงหรือ Toolbar ย่อ–ขยาย และไม่ได้เรียกลบข้อมูลจริงระหว่างการตรวจของ Codex |

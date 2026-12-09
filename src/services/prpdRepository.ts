@@ -1,4 +1,5 @@
 import type { MaterialItem } from '../types/domain'
+import type { PrLineItem } from '../features/pr/types'
 import { settingsSupabase, supabase } from '../lib/supabase'
 import {
   createImmutableDocumentPath,
@@ -79,6 +80,44 @@ export interface PrHistoryLine {
   unitPrice: number
   dueDate: string
   comment: string
+}
+
+export interface PrReprintRequest {
+  id: string
+  prNumber: string
+  kind: 'raw_material' | 'factory_supply'
+  requestDate: string
+  vendorName: string
+  requestedBy: string
+  items: PrLineItem[]
+}
+
+interface PrReprintHeaderRow {
+  id: string
+  pr_number: string
+  request_kind: PrReprintRequest['kind']
+  request_date: string
+  vendor_name: string
+  requester_name: string | null
+}
+
+interface PrReprintLineRow {
+  id: string
+  purchase_request_id: string
+  raw_material_id: string | null
+  factory_supply_id: string | null
+  item_fg: string | null
+  code_order_rm: string | null
+  name_part: string
+  material_or_supply_type: string | null
+  spec: string | null
+  dwg_no: string | null
+  dimension: string | null
+  fg_qty: number | null
+  quantity: number
+  unit_price: number | null
+  due_date: string | null
+  comment: string | null
 }
 
 interface PrHistoryRpcRow {
@@ -379,6 +418,83 @@ export async function searchPrHistory(filters: PrHistoryFilters): Promise<PrHist
     dueDate: row.due_date ?? '',
     comment: row.comment ?? '',
   }))
+}
+
+/** Load complete, stored PR snapshots; history search can contain only matching lines. */
+export async function getSubmittedPrsForReprint(prIds: string[]): Promise<PrReprintRequest[]> {
+  if (!supabase) throw new Error('Supabase is not configured')
+  const ids = [...new Set(prIds.filter(Boolean))]
+  if (!ids.length) return []
+
+  const headers: PrReprintHeaderRow[] = []
+  const lines: PrReprintLineRow[] = []
+  for (let offset = 0; offset < ids.length; offset += 25) {
+    const batch = ids.slice(offset, offset + 25)
+    const headerResult = await supabase
+      .from('purchase_requests')
+      .select('id,pr_number,request_kind,request_date,vendor_name,requester_name')
+      .in('id', batch)
+      .eq('status', 'submitted')
+    if (headerResult.error) throw headerResult.error
+    headers.push(...(headerResult.data ?? []) as PrReprintHeaderRow[])
+
+    let lineOffset = 0
+    while (true) {
+      const lineResult = await supabase
+        .from('purchase_request_lines')
+        .select('id,purchase_request_id,raw_material_id,factory_supply_id,item_fg,code_order_rm,name_part,material_or_supply_type,spec,dwg_no,dimension,fg_qty,quantity,unit_price,due_date,comment')
+        .in('purchase_request_id', batch)
+        .order('purchase_request_id')
+        .order('line_no')
+        .order('id')
+        .range(lineOffset, lineOffset + 499)
+      if (lineResult.error) throw lineResult.error
+      const pageLines = (lineResult.data ?? []) as PrReprintLineRow[]
+      if (!pageLines.length) break
+      lines.push(...pageLines)
+      lineOffset += pageLines.length
+    }
+  }
+
+  const headersById = new Map(headers.map((header) => [header.id, header]))
+  if (headersById.size !== ids.length) throw new Error('บางเลข PR ไม่มีในประวัติแล้ว กรุณาค้นหาใหม่ก่อนพิมพ์')
+  const linesByPr = new Map<string, PrReprintLineRow[]>()
+  lines.forEach((line) => {
+    const group = linesByPr.get(line.purchase_request_id) ?? []
+    group.push(line)
+    linesByPr.set(line.purchase_request_id, group)
+  })
+
+  return ids.map((id) => {
+    const header = headersById.get(id)!
+    const storedLines = linesByPr.get(id) ?? []
+    if (!storedLines.length) throw new Error(`PR ${header.pr_number} ไม่มีรายการสำหรับพิมพ์ กรุณาตรวจสอบข้อมูล`)
+    return {
+      id,
+      prNumber: header.pr_number,
+      kind: header.request_kind,
+      requestDate: header.request_date,
+      vendorName: header.vendor_name,
+      requestedBy: header.requester_name ?? '',
+      items: storedLines.map((line): PrLineItem => ({
+        id: line.raw_material_id ?? line.factory_supply_id ?? line.id,
+        lineId: line.id,
+        itemFg: line.item_fg ?? '',
+        namePart: line.name_part,
+        spec: line.spec ?? '',
+        drawingNo: line.dwg_no ?? '',
+        codeOrder: line.code_order_rm ?? '',
+        vendor: header.vendor_name,
+        materialType: line.material_or_supply_type ?? '',
+        dimension: line.dimension ?? '',
+        fgQuantity: line.fg_qty == null ? undefined : Number(line.fg_qty),
+        quantity: Number(line.quantity),
+        unitPrice: Number(line.unit_price ?? 0),
+        dueDate: line.due_date ?? '',
+        comment: line.comment ?? '',
+      })),
+    }
+  })
 }
 
 export async function deletePurchaseRequestHistory(prIds: string[]): Promise<DeletePrHistoryResult> {

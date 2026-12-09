@@ -1,12 +1,13 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deletePurchaseRequestHistory, searchPrHistory } from '../services/prpdRepository'
+import { deletePurchaseRequestHistory, getSubmittedPrsForReprint, searchPrHistory } from '../services/prpdRepository'
 import { lockSettings, unlockSettings } from '../services/settingsAccess'
 import { HistoryPage } from './HistoryPage'
 
 vi.mock('../services/prpdRepository', () => ({
   searchPrHistory: vi.fn(),
   deletePurchaseRequestHistory: vi.fn(),
+  getSubmittedPrsForReprint: vi.fn(),
 }))
 
 vi.mock('../services/settingsAccess', () => ({
@@ -73,6 +74,67 @@ describe('PR history deletion', () => {
     await screen.findByText('PR-2608-0002')
     fireEvent.click(screen.getByRole('checkbox', { name: 'เลือกทั้งหมดในตาราง' }))
     expect(screen.getByText('เลือกแล้ว 2 เลข PR')).toBeInTheDocument()
+  })
+})
+
+describe('PR history reprint', () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+
+  it('prints the complete stored PR even when history shows only one matching line', async () => {
+    vi.mocked(searchPrHistory).mockResolvedValue([historyRows[0]])
+    vi.mocked(getSubmittedPrsForReprint).mockResolvedValue([{
+      id: 'pr-1', prNumber: 'PR-2608-0001', kind: 'raw_material', requestDate: '2026-08-28',
+      vendorName: 'Vendor A', requestedBy: '',
+      items: [
+        { id: 'rm-1', lineId: 'line-1', itemFg: 'FG-1', namePart: 'Part 1', codeOrder: 'RM-1', vendor: 'Vendor A', quantity: 1, unitPrice: 100, dueDate: '2026-08-29' },
+        { id: 'rm-2', lineId: 'line-2', itemFg: 'FG-2', namePart: 'Part 2', codeOrder: 'RM-2', vendor: 'Vendor A', quantity: 2, unitPrice: 200, dueDate: '2026-08-29' },
+      ],
+    }])
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+
+    render(<HistoryPage />)
+    fireEvent.click((await screen.findAllByRole('checkbox', { name: /เลือก PR-2608-0001 รายการ/ }))[0])
+    fireEvent.click(screen.getByRole('button', { name: 'พิมพ์ PR ที่เลือก' }))
+
+    expect(getSubmittedPrsForReprint).toHaveBeenCalledWith(['pr-1'])
+    expect(await screen.findByRole('dialog', { name: 'ตัวอย่างพิมพ์ PR เดิม' })).toBeInTheDocument()
+    expect(screen.getByText('Part 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'พิมพ์เอกสาร' }))
+    expect(print).toHaveBeenCalledOnce()
+    expect(deletePurchaseRequestHistory).not.toHaveBeenCalled()
+  })
+
+  it('previews every selected PR as a separate document', async () => {
+    vi.mocked(searchPrHistory).mockResolvedValue(historyRows)
+    vi.mocked(getSubmittedPrsForReprint).mockResolvedValue([
+      {
+        id: 'pr-1', prNumber: 'PR-2608-0001', kind: 'raw_material', requestDate: '2026-08-28',
+        vendorName: 'Vendor A', requestedBy: '',
+        items: [{ id: 'rm-1', lineId: 'line-1', itemFg: 'FG-1', namePart: 'Part 1', vendor: 'Vendor A', quantity: 1 }],
+      },
+      {
+        id: 'pr-2', prNumber: 'PR-2608-0002', kind: 'raw_material', requestDate: '2026-08-28',
+        vendorName: 'Vendor B', requestedBy: '',
+        items: [{ id: 'rm-3', lineId: 'line-3', itemFg: 'FG-3', namePart: 'Part 3', vendor: 'Vendor B', quantity: 1 }],
+      },
+    ])
+
+    render(<HistoryPage />)
+    await screen.findByText('PR-2608-0002')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'เลือกทั้งหมดในตาราง' }))
+    fireEvent.click(screen.getByRole('button', { name: 'พิมพ์ PR ที่เลือก' }))
+
+    expect(getSubmittedPrsForReprint).toHaveBeenCalledWith(['pr-1', 'pr-2'])
+    const preview = await screen.findByRole('dialog', { name: 'ตัวอย่างพิมพ์ PR เดิม' })
+    expect(preview.querySelectorAll('.pr-print-root')).toHaveLength(2)
+    expect(within(preview).getByText('PR-2608-0001')).toBeInTheDocument()
+    expect(within(preview).getByText('PR-2608-0002')).toBeInTheDocument()
+    fireEvent.keyDown(preview, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'ตัวอย่างพิมพ์ PR เดิม' })).not.toBeInTheDocument()
   })
 })
 
