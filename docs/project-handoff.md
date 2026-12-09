@@ -95,6 +95,10 @@ Route และการโหลด Master catalog เริ่มที่ `sr
 
 ### 5.3 PR number และการพิมพ์
 
+- หน้าออก PR ทั้งสองประเภทมี “บันทึกงาน” เพื่อดาวน์โหลดไฟล์ `.json` ที่เก็บช่องกรอกและรายการที่แก้ไขไว้ และ “เปิดไฟล์งาน” เพื่อทำต่อในภายหลัง; ไฟล์เก็บบนเครื่องผู้ใช้ ไม่ได้ Sync ข้ามอุปกรณ์ และมี Vendor/ราคาอยู่ในไฟล์
+- การบันทึก/เปิดไฟล์ทำได้ก่อนจองเลข PR เท่านั้น; เปิดไฟล์ผิดประเภทหรือไฟล์เสียจะไม่แทนข้อมูลเดิม และถ้ามีข้อมูลที่กำลังกรอกอยู่ต้องยืนยันก่อนแทนที่
+- เมื่อเปิดไฟล์เก่าให้ตรวจ Due Date ก่อน Preview/Print; ระบบยังห้ามพิมพ์เมื่อ Due Date ย้อนหลังวันปัจจุบัน
+- รายการ Equipment ที่บันทึกไว้ยังแสดงแม้ Master เปลี่ยนหรือถูกกรองออก แต่ถ้า Master item ถูกปิดใช้งานหรือลบ ระบบฐานข้อมูลจะไม่ยอมออก PR สำหรับรายการนั้น ต้องเลือกรายการที่ใช้งานได้ใหม่
 - รูปแบบเลขคือ `PR-YYMM-NNNN`
 - หนึ่ง Vendor ได้หนึ่ง PR; การสร้างหลาย Vendor ในครั้งเดียวทำผ่าน RPC แบบ Transaction
 - Preview ยังไม่ถือว่าเป็นประวัติที่ส่งแล้ว
@@ -283,6 +287,7 @@ npm run check
 
 | Commit | การเปลี่ยนแปลง |
 | --- | --- |
+| 9 ธันวาคม 2026 | เพิ่มบันทึกและเปิดไฟล์งาน PR ก่อนจองเลข สำหรับ Raw Material และ Equipment โดยใช้ JSON ดาวน์โหลดลงเครื่อง, ตรวจชนิดและโครงสร้างไฟล์ก่อนเปิด, ยืนยันก่อนแทนข้อมูลที่กรอกอยู่, และแสดงรายการ Equipment ที่เคยเลือกแม้ Master เปลี่ยน; ไม่เปลี่ยน Schema/Auth/Dependency; TypeScript, Frontend 77 tests และ Vite production build ผ่าน |
 | 9 ธันวาคม 2026 | เพิ่ม Reprint จาก PR History สำหรับ Raw Material และ Equipment: เลือกหนึ่งหรือหลายเลข PR, ดึงข้อมูลเอกสารที่บันทึกไว้ครบโดยไม่ใช้เฉพาะแถวผลค้นหา, ดูตัวอย่างก่อนพิมพ์ และพิมพ์ด้วยเลขเดิม; ไม่เปลี่ยน Schema/Auth/Dependency; ก่อน Deploy ตรวจ TypeScript, Frontend 68 tests และ Vite production build ผ่าน โดยใช้โฟลเดอร์ชั่วคราวสำหรับ Build เพราะไฟล์ `dist` เดิมถูกล็อกในเครื่อง |
 | `70330a0` — 24 พฤศจิกายน 2026 | หน้า PR History กรองวันที่เอกสารแบบรวมวันต้นและวันท้ายด้วย “จากวันที่–ถึงวันที่” โดยปล่อยขอบด้านใดด้านหนึ่งว่างได้; แสดงข้อผิดพลาดเมื่อวันเริ่มหลังวันสิ้นสุด; ใช้ RPC ใหม่ `search_pr_history_range` แบบ `security invoker` และคง RPC เดิมไว้; เพิ่ม migration `202611240001_search_pr_history_range.sql` และ UI tests; Supabase Production Apply SQL ผ่าน SQL Editor แล้ว, ตรวจ `anon` เรียกไม่ได้/`authenticated` เรียกได้ และผลวันเดียว 52 รายการเท่า RPC เดิม; GitHub Pages Actions run `45346283247` ผ่าน Build/Deploy; พี่ต้นยืนยันว่า Production ใช้งานได้ รายละเอียดและข้อจำกัดอยู่ใน [`HANDOVER_PR_HISTORY_DATE_RANGE_20261124.md`](HANDOVER_PR_HISTORY_DATE_RANGE_20261124.md) |
 | `c99ace4` — 15 ตุลาคม 2026 | เพิ่มปุ่ม Export Excel ใน Settings ทั้ง Raw Material และ Factory Supply / Equipment โดยส่งออกแถวที่กำลังแสดงและเรียงคอลัมน์เหมือนตาราง (ไม่รวม Checkbox/จัดการ), ใช้หัว `ITEM FG` หรือ `CODE RM` ตามแท็บ, เก็บ `PRICE`/`USAGE` เป็นตัวเลข, แสดงช่องว่าง/สถานะเหมือนหน้าเว็บ และใช้วันที่กรุงเทพฯ ในชื่อไฟล์; ไม่เพิ่ม Package หรือแก้ Schema/API/Auth; `npm run check` ผ่าน 63 frontend tests + 6 worker tests, Build และ 12 migration static checks; Browser ดาวน์โหลดและ Parse ไฟล์จริงผ่านทั้ง Raw Material 4 รายการกับ Equipment 103 รายการ; Deploy GitHub Pages สำเร็จใน Actions run `38653714377` และ Production HTML/asset `index-CTUllWAi.js` ตอบ HTTP 200 พร้อมพบปุ่ม Export, MIME, หัวตาราง และส่วนประกอบชื่อไฟล์ครบ |

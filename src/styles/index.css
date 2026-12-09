@@ -74,6 +74,9 @@ h1, h2, h3, p { margin-top: 0; }
 .page-header h1 { margin-bottom: 7px; color: var(--navy); font-size: clamp(27px, 3vw, 38px); line-height: 1.14; letter-spacing: -.035em; }
 .page-header > div > p:last-child { margin-bottom: 0; max-width: 720px; color: var(--muted); font-size: 14px; line-height: 1.65; }
 .page-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.pr-draft-actions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; flex-wrap: wrap; }
+.pr-draft-actions .button:focus-visible { outline: 3px solid #88bdfa; outline-offset: 2px; }
+.pr-work-file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 15px; border: 1px solid transparent; border-radius: 9px; font-weight: 700; font-size: 12px; transition: .18s ease; }
 .button:hover:not(:disabled) { transform: translateY(-1px); }
@@ -438,6 +441,11 @@ h1, h2, h3, p { margin-top: 0; }
   .history-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+@media (min-width: 781px) and (max-width: 1300px) {
+  .pr-page .page-header { align-items: stretch; flex-direction: column; }
+  .pr-draft-actions { justify-content: flex-start; }
+}
+
 @media (max-width: 1120px) {
   .sidebar { width: 238px; }
   .main-area { margin-left: 238px; }
@@ -467,6 +475,9 @@ h1, h2, h3, p { margin-top: 0; }
   .page { padding: 24px 15px 40px; }
   .page-header { align-items: stretch; flex-direction: column; margin-bottom: 20px; }
   .page-actions { width: 100%; }.page-actions .button { flex: 1; }
+  .pr-draft-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .pr-draft-actions .button { width: 100%; }
+  .pr-draft-actions .pr-preview-action { grid-column: 1 / -1; }
   .metrics-grid { grid-template-columns: 1fr; gap: 9px; }
   .metric-card { min-height: 82px; padding: 14px; }
   .metric-icon { width: 42px; height: 42px; }

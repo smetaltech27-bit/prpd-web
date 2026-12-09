@@ -1,4 +1,4 @@
-import { CheckCircle2, LoaderCircle, Printer, Search, Trash2, X } from 'lucide-react'
+import { CheckCircle2, FolderOpen, LoaderCircle, Printer, Save, Search, Trash2, X } from 'lucide-react'
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { MaterialItem } from '../types/domain'
@@ -12,6 +12,7 @@ import {
   PrPrintDocument,
   type PrLineItem,
 } from '../features/pr'
+import { downloadSavedPrWork, MAX_SAVED_WORK_BYTES, parseSavedPrWork, type SavedPrWork } from '../features/pr/savedWork'
 import { isSupabaseConfigured } from '../lib/supabase'
 import {
   confirmPurchaseRequestsPrinted,
@@ -54,6 +55,7 @@ export function PrBuilder({ category, items }: PrBuilderProps) {
   const isRaw = category === 'Raw Material'
   const minimumDueDate = bangkokToday()
   const sequence = useRef(0)
+  const savedWorkInputRef = useRef<HTMLInputElement>(null)
   const [itemFg, setItemFg] = useState('')
   const [productionQuantity, setProductionQuantity] = useState(1)
   const [dueDate, setDueDate] = useState('')
@@ -80,15 +82,32 @@ export function PrBuilder({ category, items }: PrBuilderProps) {
   )
   const createdIds = useMemo(() => reservedPrs.map((record) => record.id), [reservedPrs])
   const total = lines.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0)
-  const vendors = useMemo(() => [...new Set(items.map((item) => item.vendor).filter(Boolean))].sort(), [items])
+  const hasWork = Boolean(lines.length || itemFg.trim() || productionQuantity !== 1 || dueDate || query.trim() || vendorFilter)
+  const vendors = useMemo(() => [...new Set([...items.map((item) => item.vendor), vendorFilter].filter(Boolean))].sort(), [items, vendorFilter])
   const filteredEquipment = useMemo(() => {
     const keyword = query.trim().toLocaleLowerCase()
-    return items.filter((item) => {
+    const matched = items.filter((item) => {
       const matchesQuery = !keyword || [item.orderCode, item.partName, item.spec, item.dimension, item.materialType, item.vendor]
         .some((value) => value.toLocaleLowerCase().includes(keyword))
       return matchesQuery && (!vendorFilter || item.vendor === vendorFilter)
     })
-  }, [items, query, vendorFilter])
+    const selectedItems: MaterialItem[] = Object.values(equipmentLines).map((line) => ({
+      id: line.id,
+      itemFg: line.itemFg,
+      partName: line.namePart,
+      spec: line.spec ?? '',
+      drawingNo: line.drawingNo ?? '',
+      orderCode: line.codeOrder ?? '',
+      vendor: line.vendor,
+      materialType: line.materialType ?? '',
+      dimension: line.dimension ?? '',
+      unitPrice: line.unitPrice ?? 0,
+      usage: line.usage ?? 0,
+      comment: line.comment,
+    }))
+    const selectedIds = new Set(selectedItems.map((item) => item.id))
+    return [...selectedItems, ...matched.filter((item) => !selectedIds.has(item.id))]
+  }, [equipmentLines, items, query, vendorFilter])
 
   function addRawMaterial() {
     setError('')
@@ -183,6 +202,57 @@ export function PrBuilder({ category, items }: PrBuilderProps) {
     setNotice('ล้างรายการที่เลือกทั้งหมดแล้ว')
   }
 
+  function saveWork() {
+    if (!hasWork || reservedPrs.length) return
+    const work: SavedPrWork = {
+      format: 'prpd-pr-work',
+      version: 1,
+      kind: isRaw ? 'raw_material' : 'factory_supply',
+      savedAt: new Date().toISOString(),
+      fields: { itemFg, productionQuantity, dueDate, query, vendorFilter },
+      lines,
+    }
+    try {
+      const filename = downloadSavedPrWork(work)
+      setError('')
+      setNotice(`เริ่มดาวน์โหลด ${filename} แล้ว กรุณาเก็บไฟล์ไว้เพื่อเปิดงานต่อภายหลัง`)
+    } catch {
+      setNotice('')
+      setError('ดาวน์โหลดไฟล์งานไม่สำเร็จ กรุณาลองอีกครั้ง')
+    }
+  }
+
+  async function openSavedWork(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || reservedPrs.length) return
+    try {
+      if (file.size > MAX_SAVED_WORK_BYTES) throw new Error('ไฟล์งานมีขนาดเกิน 5 MB กรุณาเลือกไฟล์งานที่ถูกต้อง')
+      const work = parseSavedPrWork(await file.text())
+      if (work.kind !== (isRaw ? 'raw_material' : 'factory_supply')) {
+        throw new Error(`ไฟล์นี้เป็นงาน ${work.kind === 'raw_material' ? 'Raw Material' : 'Equipment'} กรุณาเปิดจากหน้าออก PR ประเภทนั้น`)
+      }
+      if (hasWork && !window.confirm('เปิดไฟล์งานนี้แทนข้อมูลที่กำลังกรอกอยู่หรือไม่? กรุณาบันทึกงานปัจจุบันก่อนหากต้องการเก็บไว้')) return
+      setItemFg(work.fields.itemFg)
+      setProductionQuantity(work.fields.productionQuantity)
+      setDueDate(work.fields.dueDate)
+      setQuery(work.fields.query)
+      setVendorFilter(work.fields.vendorFilter)
+      if (isRaw) {
+        setRawLines(work.lines)
+        const savedSequences = work.lines.map((line) => Number(line.lineId.match(/-(\d+)-\d+$/)?.[1] ?? 0))
+        sequence.current = Math.max(sequence.current, ...savedSequences)
+      } else {
+        setEquipmentLines(Object.fromEntries(work.lines.map((line) => [line.id, line])))
+      }
+      setError('')
+      setNotice(`เปิดไฟล์ ${file.name} แล้ว ตรวจ Due Date และข้อมูลรายการก่อนพิมพ์`)
+    } catch (reason) {
+      setNotice('')
+      setError(reason instanceof Error ? reason.message : 'เปิดไฟล์งานไม่สำเร็จ กรุณาเลือกไฟล์ใหม่')
+    }
+  }
+
   function showPastDueDateError() {
     setNotice('')
     setError(`Due Date ต้องไม่ย้อนหลังวันปัจจุบัน กรุณาเลือกตั้งแต่ ${formatIsoDate(minimumDueDate)} เป็นต้นไป`)
@@ -195,7 +265,9 @@ export function PrBuilder({ category, items }: PrBuilderProps) {
     }
     setError('')
     setDueDate(value)
-    if (!isRaw) {
+    if (isRaw) {
+      setRawLines((current) => current.map((line) => ({ ...line, dueDate: value })))
+    } else {
       setEquipmentLines((current) => Object.fromEntries(Object.entries(current).map(([id, line]) => [id, { ...line, dueDate: value }])))
     }
   }
@@ -329,14 +401,19 @@ export function PrBuilder({ category, items }: PrBuilderProps) {
   }
 
   return (
-    <div className="page">
+    <div className="page pr-page">
       <PageHeader
         eyebrow="PURCHASE REQUEST"
         title={isRaw ? 'ออก PR สั่ง Raw Material' : 'ออก PR สั่งวัสดุอุปกรณ์'}
         description={isRaw
           ? 'ใส่ Item FG จำนวนที่ต้องการผลิต และ Due Date ระบบจะคำนวณ Q’ty ตาม Usage และดึงทุก Vendor มาให้เลือก'
           : 'ค้นหาและเลือก Factory Supply / Equipment ระบุราคาและจำนวน แล้ว Preview ก่อนจองเลขและพิมพ์'}
-        actions={<button className="button button-secondary" disabled={!lines.length} onClick={preview}><Printer size={17} /> Preview</button>}
+        actions={<div className="pr-draft-actions">
+          <button className="button button-secondary" type="button" disabled={Boolean(reservedPrs.length)} title={reservedPrs.length ? 'มีเลข PR ที่จองแล้ว กรุณาจัดการงานพิมพ์นี้ก่อน' : undefined} onClick={() => savedWorkInputRef.current?.click()}><FolderOpen size={17} aria-hidden="true" /> เปิดไฟล์งาน</button>
+          <input ref={savedWorkInputRef} className="pr-work-file-input" type="file" accept=".json,application/json" aria-label="เลือกไฟล์งาน PRPD" tabIndex={-1} onChange={(event) => void openSavedWork(event)} />
+          <button className="button button-secondary" type="button" disabled={!hasWork || Boolean(reservedPrs.length)} title={reservedPrs.length ? 'มีเลข PR ที่จองแล้ว กรุณาจัดการงานพิมพ์นี้ก่อน' : undefined} onClick={saveWork}><Save size={17} aria-hidden="true" /> บันทึกงาน</button>
+          <button className="button button-secondary pr-preview-action" type="button" disabled={!lines.length} onClick={preview}><Printer size={17} aria-hidden="true" /> Preview</button>
+        </div>}
       />
 
       <section className="metrics-grid">
