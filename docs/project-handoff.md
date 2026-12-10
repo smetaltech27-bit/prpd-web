@@ -1,6 +1,6 @@
 # PRPD Project Handoff
 
-เอกสารนี้สรุปสถานะของระบบ PRPD เพื่อใช้พัฒนาต่อ ตรวจสอบปัญหา หรือส่งต่องานให้ Developer/AI ตัวอื่น โดยอ้างอิง Codebase ณ วันที่ **9 ธันวาคม 2026**
+เอกสารนี้สรุปสถานะของระบบ PRPD เพื่อใช้พัฒนาต่อ ตรวจสอบปัญหา หรือส่งต่องานให้ Developer/AI ตัวอื่น โดยอ้างอิง Codebase ณ วันที่ **10 ธันวาคม 2026**
 
 > เมื่อระบบมีการเปลี่ยนแปลงเชิง Feature, Database, Security, Deployment หรือ Business rule ให้แก้หัวข้อ “การแก้ไขล่าสุด” และส่วนที่เกี่ยวข้องในเอกสารนี้พร้อมกับ Code ทุกครั้ง
 
@@ -71,6 +71,8 @@ flowchart LR
 | `#/settings` | จัดการ Master Data และ Document Files |
 
 Route และการโหลด Master catalog เริ่มที่ `src/app/App.tsx` ส่วนเมนูหลักอยู่ที่ `src/components/AppShell.tsx`
+
+เมนูหลักซ่อนเป็นค่าเริ่มต้นเพื่อให้พื้นที่ทำงานเต็มจอ: Desktop เปิดด้วยการชี้เมาส์หรือกดปุ่มเมนูบนแถบด้านบน, Mobile/อุปกรณ์สัมผัสเปิดด้วยปุ่ม; ปิดได้ด้วยปุ่มปิด, คลิกพื้นที่นอกเมนู, ปุ่ม Escape หรือเปลี่ยนหน้า โดย Desktop ปิดเมื่อเมาส์ออกจากเมนูด้วย ตารางออก PR สองประเภทแสดงแบบยืดตามจอตั้งแต่ 1280px และเป็นการ์ดบนจอที่แคบกว่า เพื่อไม่ให้ต้องเลื่อนตารางแนวนอน; ตารางข้อมูลหนาแน่นใน History/Settings ยังใช้การเลื่อนภายในตารางตามเดิม
 
 ## 5. Business rules สำคัญ
 
@@ -287,6 +289,7 @@ npm run check
 
 | Commit | การเปลี่ยนแปลง |
 | --- | --- |
+| ยังไม่ Commit — 10 ธันวาคม 2026 | ปรับเมนูด้านซ้ายเป็น Auto hide และขยายพื้นที่ทำงานเต็มจอ พร้อมตาราง Raw Material/Equipment PR แบบยืดตามจอหรือการ์ดเมื่อจอแคบ; เพิ่มชื่อช่องแก้ไขสำหรับ Accessibility; ไม่เปลี่ยน Schema/Auth/Dependency; TypeScript, Frontend 82 tests และ Vite production build ผ่าน; Browser ทดสอบ Equipment 340 แถวที่ 320/768/1024/1280/1440px โดยไม่พบการล้นแนวนอน รวมทั้งเปิดเมนูและ Escape; ยังไม่ได้ Deploy หรือทดสอบ iPhone Safari/Chrome จริง; ดู [`HANDOVER_SIDEBAR_AUTO_HIDE_20261210.md`](HANDOVER_SIDEBAR_AUTO_HIDE_20261210.md) |
 | `7ac0b37` — 9 ธันวาคม 2026 | เพิ่มบันทึกและเปิดไฟล์งาน PR ก่อนจองเลข สำหรับ Raw Material และ Equipment โดยใช้ JSON ดาวน์โหลดลงเครื่อง, ตรวจชนิดและโครงสร้างไฟล์ก่อนเปิด, ยืนยันก่อนแทนข้อมูลที่กรอกอยู่, และแสดงรายการ Equipment ที่เคยเลือกแม้ Master เปลี่ยน; ไม่เปลี่ยน Schema/Auth/Dependency; TypeScript, Frontend 77 tests, Worker 6 tests, Migration static checks 13 ไฟล์ และ Vite production build ผ่าน; GitHub Pages Actions run [`48302936971`](https://github.com/smetaltech27-bit/prpd-web/actions/runs/48302936971) ผ่าน Build/Deploy และตรวจว่าปุ่มใหม่แสดงบน Production ทั้งสองหน้าแล้ว; ดูรายละเอียดใน [`HANDOVER_PR_REPRINT_AND_SAVED_WORK_20261209.md`](HANDOVER_PR_REPRINT_AND_SAVED_WORK_20261209.md) |
 | `d7c6471` — 9 ธันวาคม 2026 | เพิ่ม Reprint จาก PR History สำหรับ Raw Material และ Equipment: เลือกหนึ่งหรือหลายเลข PR, ดึงข้อมูลเอกสารที่บันทึกไว้ครบโดยไม่ใช้เฉพาะแถวผลค้นหา, ดูตัวอย่างก่อนพิมพ์ และพิมพ์ด้วยเลขเดิม; ไม่เปลี่ยน Schema/Auth/Dependency; ก่อน Deploy ตรวจ TypeScript, Frontend 68 tests และ Vite production build ผ่าน; GitHub Pages Actions run [`48272843949`](https://github.com/smetaltech27-bit/prpd-web/actions/runs/48272843949) ผ่าน และพี่ต้นยืนยันว่า Production ใช้งานได้; ดูรายละเอียดใน [`HANDOVER_PR_REPRINT_AND_SAVED_WORK_20261209.md`](HANDOVER_PR_REPRINT_AND_SAVED_WORK_20261209.md) |
 | `70330a0` — 24 พฤศจิกายน 2026 | หน้า PR History กรองวันที่เอกสารแบบรวมวันต้นและวันท้ายด้วย “จากวันที่–ถึงวันที่” โดยปล่อยขอบด้านใดด้านหนึ่งว่างได้; แสดงข้อผิดพลาดเมื่อวันเริ่มหลังวันสิ้นสุด; ใช้ RPC ใหม่ `search_pr_history_range` แบบ `security invoker` และคง RPC เดิมไว้; เพิ่ม migration `202611240001_search_pr_history_range.sql` และ UI tests; Supabase Production Apply SQL ผ่าน SQL Editor แล้ว, ตรวจ `anon` เรียกไม่ได้/`authenticated` เรียกได้ และผลวันเดียว 52 รายการเท่า RPC เดิม; GitHub Pages Actions run `45346283247` ผ่าน Build/Deploy; พี่ต้นยืนยันว่า Production ใช้งานได้ รายละเอียดและข้อจำกัดอยู่ใน [`HANDOVER_PR_HISTORY_DATE_RANGE_20261124.md`](HANDOVER_PR_HISTORY_DATE_RANGE_20261124.md) |

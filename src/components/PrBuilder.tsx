@@ -512,20 +512,20 @@ function RawMaterialTable({ lines, updateLine, removeLine }: {
   removeLine: (lineId: string) => void
 }) {
   return <div className="table-wrap legacy-flow-table"><table className="data-table editable-table raw-material-table"><thead><tr><th>No.</th><th>Vendor</th><th>Item FG</th><th>Code RM</th><th>Name Part</th><th>Type</th><th>Dimension</th><th>จำนวนผลิต</th><th>Q’ty</th><th>Price</th><th>Comment</th><th>จัดการ</th></tr></thead><tbody>
-    {!lines.length && <tr><td colSpan={12}><EmptyState title="ยังไม่มีรายการ" description="กรอก Item FG แล้วกดดึงข้อมูล ระบบจะแสดง Raw Material ทุก Vendor" /></td></tr>}
-    {lines.map((line, index) => <tr key={line.lineId}>
-      <td className="raw-material-cell-center">{index + 1}</td>
-      <td><span className="master-value" title="ข้อมูลจาก Master Data">{line.vendor || '-'}</span></td>
-      <td className="raw-material-cell-center"><span className="item-fg-value">{line.itemFg}</span></td>
-      <td className="raw-material-cell-center">{line.codeOrder || '-'}</td>
-      <td><span className="master-value" title="ข้อมูลจาก Master Data">{line.namePart || '-'}</span></td>
-      <td className="raw-material-cell-center">{line.materialType || '-'}</td>
-      <td><span className="master-value" title="ข้อมูลจาก Master Data">{line.dimension || '-'}</span></td>
-      <td className="raw-material-cell-center">{line.fgQuantity}</td>
-      <td className="raw-material-cell-center"><input className="number-input" type="number" min="0.0001" step="any" value={line.quantity} onChange={(event) => updateLine(line.lineId, { quantity: numberValue(event) })} /></td>
-      <td className="raw-material-cell-center"><input className="number-input" type="number" min="0" step="0.01" value={line.unitPrice ?? 0} onChange={(event) => updateLine(line.lineId, { unitPrice: numberValue(event) })} /></td>
-      <td><input value={line.comment ?? ''} onChange={(event) => updateLine(line.lineId, { comment: event.target.value })} /></td>
-      <td className="raw-material-cell-center"><button className="icon-button danger" onClick={() => removeLine(line.lineId)} aria-label="ลบรายการ"><Trash2 size={16} /></button></td>
+    {!lines.length && <tr className="pr-empty-row"><td colSpan={12}><EmptyState title="ยังไม่มีรายการ" description="กรอก Item FG แล้วกดดึงข้อมูล ระบบจะแสดง Raw Material ทุก Vendor" /></td></tr>}
+    {lines.map((line, index) => <tr key={line.lineId} className="pr-data-row">
+      <td data-label="No." className="raw-material-cell-center">{index + 1}</td>
+      <td data-label="Vendor"><span className="master-value" title="ข้อมูลจาก Master Data">{line.vendor || '-'}</span></td>
+      <td data-label="Item FG" className="raw-material-cell-center"><span className="item-fg-value">{line.itemFg}</span></td>
+      <td data-label="Code RM" className="raw-material-cell-center">{line.codeOrder || '-'}</td>
+      <td data-label="Name Part" className="pr-card-wide"><span className="master-value" title="ข้อมูลจาก Master Data">{line.namePart || '-'}</span></td>
+      <td data-label="Type" className="raw-material-cell-center">{line.materialType || '-'}</td>
+      <td data-label="Dimension"><span className="master-value" title="ข้อมูลจาก Master Data">{line.dimension || '-'}</span></td>
+      <td data-label="จำนวนผลิต" className="raw-material-cell-center">{line.fgQuantity}</td>
+      <td data-label="Q’ty" className="raw-material-cell-center"><input aria-label={`Q’ty ${line.namePart || line.itemFg}`} className="number-input" type="number" min="0.0001" step="any" value={line.quantity} onChange={(event) => updateLine(line.lineId, { quantity: numberValue(event) })} /></td>
+      <td data-label="Price" className="raw-material-cell-center"><input aria-label={`Price ${line.namePart || line.itemFg}`} className="number-input" type="number" min="0" step="0.01" value={line.unitPrice ?? 0} onChange={(event) => updateLine(line.lineId, { unitPrice: numberValue(event) })} /></td>
+      <td data-label="Comment" className="pr-card-wide"><input aria-label={`Comment ${line.namePart || line.itemFg}`} value={line.comment ?? ''} onChange={(event) => updateLine(line.lineId, { comment: event.target.value })} /></td>
+      <td data-label="จัดการ" className="raw-material-cell-center"><button className="icon-button danger" onClick={() => removeLine(line.lineId)} aria-label={`ลบรายการ ${line.namePart || line.itemFg}`}><Trash2 size={16} /></button></td>
     </tr>)}
   </tbody></table></div>
 }
@@ -539,11 +539,11 @@ function EquipmentTable({ items, selected, toggle, update }: {
   return <div className="table-wrap legacy-flow-table"><table className="data-table editable-table equipment-pr-table"><thead><tr><th>เลือก</th><th>Code RM</th><th>Name Part</th><th>Spec</th><th>Dimension</th><th>Type</th><th>Vendor</th><th>Price</th><th>Q’ty</th></tr></thead><tbody>
     {items.map((item) => {
       const line = selected[item.id]
-      return <tr key={item.id} className={line ? 'selected-row' : ''}>
-        <td><input className="row-checkbox" type="checkbox" checked={Boolean(line)} onChange={() => toggle(item)} /></td>
-        <td>{item.orderCode || '-'}</td><td>{item.partName}</td><td>{item.spec || '-'}</td><td>{item.dimension || '-'}</td><td>{item.materialType}</td><td>{item.vendor}</td>
-        <td>{line ? <input className="number-input" type="number" min="0" step="0.01" value={line.unitPrice ?? 0} onChange={(event) => update(item.id, { unitPrice: numberValue(event) })} /> : item.unitPrice.toLocaleString()}</td>
-        <td>{line ? <input className="number-input" type="number" min="0.0001" step="any" value={line.quantity} onChange={(event) => update(item.id, { quantity: numberValue(event) })} /> : '-'}</td>
+      return <tr key={item.id} className={`pr-data-row ${line ? 'selected-row' : ''}`}>
+        <td data-label="เลือก"><input aria-label={`เลือก ${item.partName}`} className="row-checkbox" type="checkbox" checked={Boolean(line)} onChange={() => toggle(item)} /></td>
+        <td data-label="Code RM">{item.orderCode || '-'}</td><td data-label="Name Part" className="pr-card-wide">{item.partName}</td><td data-label="Spec">{item.spec || '-'}</td><td data-label="Dimension">{item.dimension || '-'}</td><td data-label="Type">{item.materialType}</td><td data-label="Vendor">{item.vendor}</td>
+        <td data-label="Price">{line ? <input aria-label={`Price ${item.partName}`} className="number-input" type="number" min="0" step="0.01" value={line.unitPrice ?? 0} onChange={(event) => update(item.id, { unitPrice: numberValue(event) })} /> : item.unitPrice.toLocaleString()}</td>
+        <td data-label="Q’ty">{line ? <input aria-label={`Q’ty ${item.partName}`} className="number-input" type="number" min="0.0001" step="any" value={line.quantity} onChange={(event) => update(item.id, { quantity: numberValue(event) })} /> : '-'}</td>
       </tr>
     })}
   </tbody></table></div>

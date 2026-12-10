@@ -44,6 +44,7 @@ describe('Raw Material PR search clearing', () => {
     const cells = within(dataRow as HTMLTableRowElement).getAllByRole('cell')
     expect([0, 2, 3, 5, 7, 8, 9, 11].every((index) => cells[index].classList.contains('raw-material-cell-center'))).toBe(true)
     expect([1, 4, 6, 10].every((index) => !cells[index].classList.contains('raw-material-cell-center'))).toBe(true)
+    expect(cells.map((cell) => cell.getAttribute('data-label'))).toEqual(['No.', 'Vendor', 'Item FG', 'Code RM', 'Name Part', 'Type', 'Dimension', 'จำนวนผลิต', 'Q’ty', 'Price', 'Comment', 'จัดการ'])
 
     fireEvent.change(screen.getByLabelText('Item FG *'), { target: { value: 'TM4207A' } })
     fireEvent.change(screen.getByLabelText('จำนวนที่ต้องการผลิต (ชิ้น) *'), { target: { value: '3' } })
@@ -69,5 +70,23 @@ describe('Raw Material PR search clearing', () => {
     expect(within(preview).queryByRole('columnheader', { name: 'Spec' })).not.toBeInTheDocument()
     expect(within(preview).getByText('12mm. X 105mm. X 240mm.')).toBeInTheDocument()
     expect(within(preview).queryByText(/AG600L/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Equipment PR responsive rows', () => {
+  afterEach(cleanup)
+
+  it('keeps labeled selection and editable values in the card-ready row', () => {
+    render(<PrBuilder category="Equipment" items={[rawMaterial]} />)
+    fireEvent.change(screen.getByLabelText('Due Date *'), { target: { value: '2027-01-02' } })
+
+    const checkbox = screen.getByRole('checkbox', { name: 'เลือก PRESS PLATE' })
+    fireEvent.click(checkbox)
+    expect(checkbox).toBeChecked()
+    expect(screen.getByRole('spinbutton', { name: 'Price PRESS PLATE' })).toHaveValue(1340)
+    expect(screen.getByRole('spinbutton', { name: 'Q’ty PRESS PLATE' })).toHaveValue(1)
+
+    const row = checkbox.closest('tr') as HTMLTableRowElement
+    expect(within(row).getAllByRole('cell').map((cell) => cell.getAttribute('data-label'))).toEqual(['เลือก', 'Code RM', 'Name Part', 'Spec', 'Dimension', 'Type', 'Vendor', 'Price', 'Q’ty'])
   })
 })

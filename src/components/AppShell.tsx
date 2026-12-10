@@ -2,7 +2,7 @@ import {
   Boxes, ClipboardList, FileCheck2, FileClock, FileImage, FileText, History,
   Menu, PackageSearch, Settings, ShieldCheck, Wrench, X,
 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { startSettingsIdleLock, unlockSettings } from '../services/settingsAccess'
 import { ensureAppSession, type AppSessionState } from '../services/appSession'
@@ -28,14 +28,56 @@ function SidebarLabel({ label, english }: { label: string; english: string }) {
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [hoverOpen, setHoverOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [settingsUnlocked, setSettingsUnlocked] = useState(false)
   const [appSession, setAppSession] = useState<AppSessionState>(isSupabaseConfigured ? 'error' : 'demo')
   const navigate = useNavigate()
   const location = useLocation()
 
-  function closeMobile() { setMobileOpen(false) }
+  const menuVisible = menuOpen || hoverOpen
+
+  function clearHoverCloseTimer() {
+    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current)
+    hoverCloseTimer.current = null
+  }
+
+  function closeMenu(restoreFocus = false) {
+    clearHoverCloseTimer()
+    setMenuOpen(false)
+    setHoverOpen(false)
+    if (restoreFocus) menuButtonRef.current?.focus()
+  }
+
+  function openMenuOnHover() {
+    if (window.matchMedia('(min-width: 781px) and (hover: hover) and (pointer: fine)').matches) {
+      clearHoverCloseTimer()
+      setHoverOpen(true)
+    }
+  }
+
+  function scheduleHoverClose() {
+    clearHoverCloseTimer()
+    hoverCloseTimer.current = setTimeout(() => setHoverOpen(false), 160)
+  }
+
+  useEffect(() => {
+    if (!menuVisible) return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMenu(true)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [menuVisible])
+
+  useEffect(() => {
+    closeMenu()
+  }, [location.pathname])
+
+  useEffect(() => () => clearHoverCloseTimer(), [])
 
   useEffect(() => {
     void ensureAppSession().then(setAppSession)
@@ -63,7 +105,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [location.pathname, passwordOpen, settingsUnlocked])
 
   function handleSettingsClick() {
-    closeMobile()
+    closeMenu()
     if (settingsUnlocked) navigate('/settings')
     else setPasswordOpen(true)
   }
@@ -79,7 +121,7 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   const navItem = ({ path, label, english, icon: Icon }: typeof mainMenu[number]) => (
-    <NavLink key={path} to={path} onClick={closeMobile} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+    <NavLink key={path} to={path} onClick={() => closeMenu()} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
       <Icon size={19} strokeWidth={1.9} /><SidebarLabel label={label} english={english} />
     </NavLink>
   )
@@ -92,12 +134,17 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="app-shell">
-      {mobileOpen && <button className="sidebar-backdrop" aria-label="ปิดเมนู" onClick={closeMobile} />}
-      <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
+      <header className="mobile-header">
+        <button ref={menuButtonRef} className="icon-button menu-trigger" type="button" onMouseEnter={openMenuOnHover} onMouseLeave={scheduleHoverClose} onClick={() => { clearHoverCloseTimer(); setHoverOpen(false); setMenuOpen((open) => !open) }} aria-label="เปิดเมนูหลัก" aria-controls="app-sidebar" aria-expanded={menuVisible}><Menu /></button>
+        <div className="mobile-brand"><FileText size={20} /><strong>PRPD</strong><span>เอกสารขอซื้อและเอกสารการผลิต</span></div>
+        <div className="status-dot" aria-hidden="true" />
+      </header>
+      {menuVisible && <button className="sidebar-backdrop" type="button" tabIndex={-1} aria-label="ปิดเมนู" onClick={() => closeMenu()} />}
+      <aside id="app-sidebar" className={`sidebar ${menuVisible ? 'open' : ''}`} aria-label="เมนูระบบ" aria-hidden={!menuVisible} inert={!menuVisible} onMouseEnter={clearHoverCloseTimer} onMouseLeave={() => { if (window.matchMedia('(min-width: 781px) and (pointer: fine)').matches) closeMenu() }} onBlur={(event) => { if (event.relatedTarget && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) closeMenu() }}>
         <div className="brand">
           <div className="brand-logo"><img src={`${import.meta.env.BASE_URL}logo-smt.jpg`} alt="S Metal Tech" /></div>
           <div className="brand-copy"><strong>เอกสารขอซื้อและเอกสารการผลิต</strong><span>(Purchase Request And Production Document)</span><small>PRPD</small></div>
-          <button className="sidebar-close" onClick={closeMobile} aria-label="ปิดเมนู"><X size={20} /></button>
+          <button className="sidebar-close" onClick={() => closeMenu(true)} aria-label="ปิดเมนู"><X size={20} /></button>
         </div>
         <nav className="sidebar-nav" aria-label="เมนูหลัก">
           <p className="nav-heading"><span>คำขอซื้อ</span><small>(PURCHASE REQUEST)</small></p>
@@ -105,7 +152,7 @@ export function AppShell({ children }: AppShellProps) {
           <p className="nav-heading"><span>เอกสารการผลิต</span><small>(PRODUCTION DOCUMENTS)</small></p>
           {documentMenu.map(navItem)}
           <p className="nav-heading"><span>การจัดการ</span><small>(MANAGEMENT)</small></p>
-          <NavLink to="/pr-history" onClick={closeMobile} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <NavLink to="/pr-history" onClick={() => closeMenu()} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
             <History size={19} /><SidebarLabel label="ประวัติ PR" english="PR History" />
           </NavLink>
         </nav>
@@ -117,11 +164,6 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </aside>
       <main className="main-area">
-        <header className="mobile-header">
-          <button className="icon-button" onClick={() => setMobileOpen(true)} aria-label="เปิดเมนู"><Menu /></button>
-          <div className="mobile-brand"><FileText size={20} /><strong>PRPD</strong></div>
-          <div className="status-dot" />
-        </header>
         {location.pathname === '/settings' && !settingsUnlocked ? (
           <div className="page"><EmptyState icon={ShieldCheck} title="Settings is locked" description="กรอกรหัสผ่านผู้ดูแลระบบเพื่อเข้าถึง Master Data และไฟล์เอกสาร" /></div>
         ) : children}
