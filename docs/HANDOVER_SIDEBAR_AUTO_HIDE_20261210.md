@@ -1,6 +1,6 @@
 # ส่งต่องาน: เมนู Auto hide และพื้นที่ออก PR
 
-วันที่ 10 ธันวาคม 2026 — สถานะ: แก้ในเครื่องแล้ว ยังไม่ Commit หรือ Deploy
+วันที่ 10 ธันวาคม 2026 — สถานะ: Deploy บน GitHub Pages แล้ว (Commit `97aab4a`)
 
 ## เป้าหมายและพฤติกรรม
 
@@ -25,11 +25,14 @@
 
 - `npx tsc -p tsconfig.app.json --noEmit --incremental false` ผ่าน
 - `npx vitest run --configLoader runner` ผ่าน 82/82 tests จาก 19 ไฟล์
+- `npm run test:worker` ผ่าน 6/6 tests และ `npm run check:migrations` ผ่าน 13 ไฟล์
 - `npx vite build --configLoader runner --outDir "$env:TEMP\prpd-autohide-build-20261210"` ผ่าน มีคำเตือน Bundle เกิน 500 kB ซึ่งมีอยู่ในโครงสร้างแอปเดิม
 - Browser ในเครื่อง: Equipment PR มี 340 แถว ทดสอบความกว้าง 320, 768, 1024, 1280, 1440px; `document.scrollWidth` ไม่เกิน Viewport และ `table.scrollWidth` เท่ากับพื้นที่ตารางทุกขนาด; ตรวจเมนู Desktop เปิดซ้อนทับ, หน้า Raw Material ว่างที่ 1280px, การ์ด Equipment ที่ 390px และ Escape ปิดเมนูพร้อมคืน Focus
+- GitHub Actions run [`48455755109`](https://github.com/smetaltech27-bit/prpd-web/actions/runs/48455755109) ผ่าน `npm run check`, Build และ Deploy บน GitHub Pages
+- Production: หน้า `#/equipment-pr` โหลด CSS `index-Cw5ltkga.css`, มีรายการ 340 แถว, ที่ 1280px ความกว้าง Document ไม่เกิน Viewport และตารางไม่ล้นแนวนอน; เมนูซ่อนเริ่มต้น เปิดด้วยปุ่ม และ Escape ปิดพร้อมคืน Focus
 
 ## ข้อจำกัดและงานถัดไป
 
 - ยังไม่ได้ตรวจ Raw Material ที่มีข้อมูลจริงบน Browser รอบนี้; ชุดทดสอบ Component ตรวจแถว Raw Material ที่มีข้อมูลแล้ว
 - ยังไม่ได้ทดสอบ iPhone Safari/Chrome บนอุปกรณ์จริง
-- ยังไม่ได้ Deploy; เมื่อได้รับคำสั่ง Deploy ให้ Commit/Push และตรวจ GitHub Pages Actions กับหน้า Production หลังเผยแพร่
+- `npm run check` บน Windows ในเครื่องติดสิทธิ์สร้างไฟล์ชั่วคราวที่ `node_modules/.vite-temp`; จึงรันส่วนย่อยด้วย `--configLoader runner` และ GitHub Actions ตรวจคำสั่งเต็มผ่านแล้ว
