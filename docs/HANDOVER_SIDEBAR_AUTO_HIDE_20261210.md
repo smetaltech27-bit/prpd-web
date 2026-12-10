@@ -1,6 +1,6 @@
 # ส่งต่องาน: เมนู Auto hide และพื้นที่ออก PR
 
-วันที่ 10 ธันวาคม 2026 — สถานะ: Deploy บน GitHub Pages แล้ว (Commit `97aab4a`)
+วันที่ 10 ธันวาคม 2026 — สถานะ: Deploy บน GitHub Pages แล้ว (Commit `97aab4a`); พี่ต้นทดสอบและยืนยันว่าผ่าน
 
 ## เป้าหมายและพฤติกรรม
 
@@ -29,7 +29,9 @@
 - `npx vite build --configLoader runner --outDir "$env:TEMP\prpd-autohide-build-20261210"` ผ่าน มีคำเตือน Bundle เกิน 500 kB ซึ่งมีอยู่ในโครงสร้างแอปเดิม
 - Browser ในเครื่อง: Equipment PR มี 340 แถว ทดสอบความกว้าง 320, 768, 1024, 1280, 1440px; `document.scrollWidth` ไม่เกิน Viewport และ `table.scrollWidth` เท่ากับพื้นที่ตารางทุกขนาด; ตรวจเมนู Desktop เปิดซ้อนทับ, หน้า Raw Material ว่างที่ 1280px, การ์ด Equipment ที่ 390px และ Escape ปิดเมนูพร้อมคืน Focus
 - GitHub Actions run [`48455755109`](https://github.com/smetaltech27-bit/prpd-web/actions/runs/48455755109) ผ่าน `npm run check`, Build และ Deploy บน GitHub Pages
+- GitHub Actions run [`48456103481`](https://github.com/smetaltech27-bit/prpd-web/actions/runs/48456103481) ผ่านหลังอัปเดตเอกสารผล Deploy
 - Production: หน้า `#/equipment-pr` โหลด CSS `index-Cw5ltkga.css`, มีรายการ 340 แถว, ที่ 1280px ความกว้าง Document ไม่เกิน Viewport และตารางไม่ล้นแนวนอน; เมนูซ่อนเริ่มต้น เปิดด้วยปุ่ม และ Escape ปิดพร้อมคืน Focus
+- พี่ต้นแจ้งเมื่อ 10 ธันวาคม 2026 ว่าทดสอบการใช้งานแล้วผ่าน; ไม่ได้ระบุอุปกรณ์หรือ Browser ที่ใช้ทดสอบ
 
 ## ข้อจำกัดและงานถัดไป
 
